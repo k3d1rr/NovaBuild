@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: novabuild-postgres
+    environment:
+      POSTGRES_USER: novabuild
+      POSTGRES_PASSWORD: novabuild_dev
+      POSTGRES_DB: novabuild
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U novabuild']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: novabuild-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Sandbox container manager (for template testing)
+  sandbox-manager:
+    image: docker:24-dind
+    container_name: novabuild-sandbox
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - sandbox_data:/var/lib/docker
+      - sandbox_certs:/certs
+    ports:
+      - '2376:2376'
+
+volumes:
+  postgres_data:
+  redis_data:
+  sandbox_data:
+  sandbox_certs:
